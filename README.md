@@ -133,9 +133,20 @@ records, EOF and bidirectional forwarding using local test data. The PowerShell
 test action checks hosts-text changes without editing the actual hosts file or
 requiring elevation. The launcher check exercises Python discovery and version checking without starting the relay or modifying hosts. None of these tests sends traffic to Apple.
 
-Passing automated tests does not establish that the launcher works with every
-Windows configuration or that an actual iOS update will succeed. This independent
-implementation needs real-device validation.
+### Validation status
+
+- Automated Python relay tests: Windows and Linux.
+- Windows PowerShell hosts-text tests and Python interpreter detection.
+- Live Windows 11 dry run: launcher started the relay without elevation, added
+  the temporary mapping via UAC, forwarded TLS records to the Apple CDN, and
+  received an HTTP 403 response from the CDN root with normal TLS verification.
+- Cleanup dry run: second UAC prompt removed the temporary mapping, restored the
+  original hosts file byte-for-byte (matching SHA-256), restored public DNS
+  resolution, and released the loopback listener.
+
+**Pending:** an actual iPhone/iPad update using this independent implementation.
+The dry run verifies real connectivity and the launcher/cleanup workflow, not
+that this workaround resolves error 1109 inside Apple Devices.
 
 ## License
 
