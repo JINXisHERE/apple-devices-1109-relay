@@ -125,12 +125,13 @@ policy changes are required.
 ```powershell
 python -m unittest discover -s tests -v
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Set-RelayHosts.ps1 -Action Test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-Relay.ps1 -Check
 ```
 
 Python tests cover byte fidelity, record pacing, incomplete input, oversized
 records, EOF and bidirectional forwarding using local test data. The PowerShell
 test action checks hosts-text changes without editing the actual hosts file or
-requiring elevation. Neither test sends traffic to Apple.
+requiring elevation. The launcher check exercises Python discovery and version checking without starting the relay or modifying hosts. None of these tests sends traffic to Apple.
 
 Passing automated tests does not establish that the launcher works with every
 Windows configuration or that an actual iOS update will succeed. This independent

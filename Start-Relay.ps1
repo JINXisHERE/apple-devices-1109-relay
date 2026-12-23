@@ -1,5 +1,5 @@
 #Requires -Version 5.1
-param([switch]$Cleanup)
+param([switch]$Cleanup, [switch]$Check)
 
 $ErrorActionPreference = 'Stop'
 $helper = Join-Path $PSScriptRoot 'Set-RelayHosts.ps1'
@@ -15,6 +15,7 @@ function Invoke-HostsAction([ValidateSet('Add', 'Remove')][string]$Action) {
     }
 }
 
+if ($Cleanup -and $Check) { throw 'Choose either -Cleanup or -Check, not both.' }
 if ($Cleanup) {
     Invoke-HostsAction 'Remove'
     Write-Host 'Managed hosts entry removed (if present).'
@@ -22,7 +23,7 @@ if ($Cleanup) {
 }
 
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+if (-not $Check -and $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'Run this launcher in a normal, non-administrator PowerShell window.'
 }
 
@@ -30,12 +31,16 @@ if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
 $python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue |
     Select-Object -First 1
 if (-not $python) { throw 'Python 3.11+ was not found on PATH.' }
-$interpreter = & $python.Source -I -S -c 'import sys; sys.exit("Python 3.11+ required") if sys.version_info < (3, 11) else print(sys.executable)'
+$interpreter = & $python.Source -I -S -c 'import sys; print(sys.executable); sys.exit(sys.version_info < (3, 11))'
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $interpreter -PathType Leaf)) {
     throw 'Python 3.11+ was not found. Install Python and add it to PATH first.'
 }
 
 Write-Host "Using Python: $interpreter"
+if ($Check) {
+    Write-Host 'Python check passed. No hosts or network changes made.'
+    return
+}
 
 $child = $null
 $added = $false

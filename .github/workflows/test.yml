@@ -27,3 +27,10 @@ jobs:
             if ($errors.Count) { throw ($errors | Out-String) }
           }
           .\Set-RelayHosts.ps1 -Action Test
+          # Put a second Python executable on PATH to reproduce the discovery bug.
+          $firstPython = Get-Command python.exe -CommandType Application | Select-Object -First 1
+          $extra = Join-Path $env:RUNNER_TEMP 'relay-second-python'
+          $null = New-Item -ItemType Directory -Force -Path $extra
+          Copy-Item -LiteralPath $firstPython.Source -Destination (Join-Path $extra 'python.exe')
+          $env:Path += ";$extra"
+          .\Start-Relay.ps1 -Check
