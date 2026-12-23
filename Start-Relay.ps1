@@ -27,11 +27,15 @@ if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
 }
 
 # Resolve the real interpreter rather than starting a Python launcher stub.
-$python = (Get-Command python.exe -CommandType Application).Source
-$interpreter = & $python -I -S -c 'import sys; sys.exit("Python 3.11+ required") if sys.version_info < (3, 11) else print(sys.executable)'
+$python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+if (-not $python) { throw 'Python 3.11+ was not found on PATH.' }
+$interpreter = & $python.Source -I -S -c 'import sys; sys.exit("Python 3.11+ required") if sys.version_info < (3, 11) else print(sys.executable)'
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $interpreter -PathType Leaf)) {
     throw 'Python 3.11+ was not found. Install Python and add it to PATH first.'
 }
+
+Write-Host "Using Python: $interpreter"
 
 $child = $null
 $added = $false
